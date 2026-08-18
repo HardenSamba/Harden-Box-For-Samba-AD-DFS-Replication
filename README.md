@@ -1,31 +1,43 @@
-# Futur-Tech Bidirectional Osync-based SysVol replication 
+# samba-sysvol-replication
 
-Samba currently doesn't provide support for SysVol replication, using Osync we make a workaround.
+> Multi-master SYSVOL replication across Samba domain controllers.
 
-> Original idea: https://wiki.samba.org/index.php/Bidirectional_Rsync/osync_based_SysVol_replication_workaround
+## Status
 
-This repository aims to **automatically** setup this replication.
+Early development. Not ready for production use.
 
-There are a few assumptions to use this deploy script:
-- You only have 2 Domain Controllers in your domain
-- SysVol is located at `/var/lib/samba/sysvol` on both Domain Controllers
+## What it does
 
-There is also a Zabbix Template for monitoring the replications
+Keeps the SYSVOL share consistent across every controller in the domain, with conflict resolution and a verification pass that reports divergence.
 
-## Deploy Commands
+## Why it exists
 
-Everything is executed by only a few basic deploy scripts. Just follow on screen instructions.
+Directory replication does not carry SYSVOL. Samba has no DFS-R, so Group Policy and logon scripts silently drift apart between controllers. This is the single most common multi-controller failure.
 
-```bash
-cd /usr/local/src
-git clone https://github.com/Futur-Tech/futur-tech-osync-sysvol.git
-cd futur-tech-osync-sysvol
+## In scope
 
-./deploy.sh 
-# Main deploy script
+- Bidirectional replication between two or more controllers
+- Conflict detection and a documented resolution rule
+- A verification mode that reports divergence without changing anything
+- Metrics a monitoring system can consume
 
-./deploy-update.sh -b main
-# This script will automatically pull the latest version of the branch ("main" in the example) and relaunch itself if a new version is found. Then it will run deploy.sh. Also note that any additional arguments given to this script will be passed to the deploy.sh script.
-```
+## Out of scope
 
-You can test a synchronization with `/usr/local/bin/futur-tech-osync-sysvol/osync.sh /usr/local/etc/futur-tech-osync-sysvol.conf --dry --verbose`
+- Replication with a Windows controller, which would require the Microsoft file replication protocol. See the open question in `docs/`.
+
+## Requirements
+
+- A running Samba AD domain
+- Debian packages: `rsync`, `openssh-client`
+
+This module installs on: domain-controller.
+
+## Upstream
+
+Derived from [futur-tech-osync-sysvol](https://github.com/Futur-Tech/futur-tech-osync-sysvol), licensed BSD-3-Clause.
+
+Divergence: Conflict resolution, consistency verification, Debian packaging, observability.
+
+## Contract
+
+This module follows the [HardenSamba module contract](https://github.com/HardenSamba/hardensamba-modulekit). Run `modulekit validate .` before opening a pull request.

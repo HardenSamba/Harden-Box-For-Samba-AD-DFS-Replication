@@ -1,0 +1,25 @@
+name: samba-sysvol-replication
+summary: Multi-master SYSVOL replication across Samba domain controllers.
+version: 0.1.0
+language:
+  primary: python
+installs_on:
+- domain-controller
+requires:
+  samba_ad_domain: true
+  debian_packages:
+  - rsync
+  - openssh-client
+provides:
+  systemd_units:
+  - samba-sysvol-replication.service
+  - samba-sysvol-replication.timer
+writes:
+  config_dir: /etc/hardensamba/samba-sysvol-replication/
+  paths:
+  - /var/lib/samba/sysvol
+upstream:
+  project: futur-tech-osync-sysvol
+  url: https://github.com/Futur-Tech/futur-tech-osync-sysvol
+  licence: BSD-3-Clause
+  divergence: Conflict resolution, consistency verification, Debian packaging, observability.
