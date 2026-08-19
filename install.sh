@@ -20,7 +20,8 @@
 #
 # Two things it touches that are not in that list, because they are not the
 # module's: /etc/hardensamba, the directory every module's configuration sits
-# under, created only if it is missing; and a transient .new file beside the
+# under, created only if it is missing and never re-permissioned; and a
+# transient .new file beside the
 # sudoers fragment, which visudo validates before it is moved into place and
 # which is removed on any exit.
 #
@@ -106,7 +107,7 @@ chmod 0440 "/etc/sudoers.d/${MODULE}"
 umask 022
 
 echo "${MODULE}: writing the configuration"
-install -d -m 0750 /etc/hardensamba
+[ -d /etc/hardensamba ] || install -d -m 0755 /etc/hardensamba
 install -d -m 0750 "${CONFIG_DIR}"
 if [ -f "${CONFIG_DIR}/replication.conf" ]; then
     echo "${MODULE}: ${CONFIG_DIR}/replication.conf exists, left untouched"
