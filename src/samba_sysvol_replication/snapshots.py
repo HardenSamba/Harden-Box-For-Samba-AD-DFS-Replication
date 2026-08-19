@@ -40,6 +40,6 @@ def excluded(previous: set[str], local: set[str], remote: set[str]) -> list[str]
     patterns = []
     for path in sorted(previous - (local & remote)):
         for wildcard in WILDCARDS:
-            path = path.replace(wildcard, f"\{wildcard}")
+            path = path.replace(wildcard, "\\" + wildcard)
         patterns.append(f"/{path}")
     return patterns

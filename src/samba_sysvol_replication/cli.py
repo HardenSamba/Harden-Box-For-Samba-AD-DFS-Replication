@@ -7,7 +7,7 @@ import logging
 import sys
 
 from samba_sysvol_replication import arguments, config, hostkeys, layout, plan
-from samba_sysvol_replication import runner, topology, trust
+from samba_sysvol_replication import runner, sambatool, topology, trust
 from samba_sysvol_replication.config import Settings
 from samba_sysvol_replication.errors import ReplicationError
 
@@ -32,20 +32,23 @@ def show_plan(settings: Settings) -> int:
     return 0
 
 
-# Records a peer's host keys, refusing anything but the fingerprints that were expected.
+# Records a peer's host keys, refusing anything but the fingerprints that were
+# expected, and recording them under the name a pass will look them up by.
 def trust_peer(settings: Settings, peer: str, expected: list[str], assume_yes: bool) -> int:
     if assume_yes and not expected:
         raise ReplicationError("--yes records a key unseen; give the expected --expect SHA256:...")
-    offered = [line for line in trust.scan(settings, peer)
+    address = layout.resolve(settings, sambatool.realm(), peer)
+    offered = [line for line in trust.scan(settings, address)
                if not expected or hostkeys.fingerprint(line) in expected]
     if not offered:
-        raise ReplicationError(f"{peer} offered no key matching {', '.join(expected)}")
+        raise ReplicationError(f"{address} offered no key matching {', '.join(expected)}")
     changed = hostkeys.conflicts(trust.recorded(settings), offered)
     if changed:
-        raise ReplicationError(f"{peer} presents a changed host key; remove {changed[0]!r} first")
+        raise ReplicationError(
+            f"{address} presents a changed host key; remove {changed[0]!r} first")
     fresh = hostkeys.additions(trust.recorded(settings), offered)
     for line in fresh:
-        print(f"{peer} {line.split()[1]} {hostkeys.fingerprint(line)}")
+        print(f"{address} {line.split()[1]} {hostkeys.fingerprint(line)}")
     if fresh and (assume_yes or input("record these keys? [y/N] ").strip().lower() == "y"):
         trust.record(settings, fresh)
     return 0

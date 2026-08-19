@@ -28,6 +28,16 @@ def check(settings: Settings) -> None:
             f"module replicates; nothing it writes may live there")
 
 
+# The address a name given on the command line stands for. A short name resolves
+# the way a pass resolves it, so a host key is recorded under the name the pass
+# will look it up by rather than under whatever the operator typed.
+def resolve(settings: Settings, realm: str, peer: str) -> str:
+    name = peer.strip().lower()
+    if "." in name:
+        return name
+    return peer_address(settings, realm, name)
+
+
 # The address a peer is reached at: the configured one, or the short name in the realm.
 def peer_address(settings: Settings, realm: str, name: str) -> str:
     for configured, address in settings.addresses:

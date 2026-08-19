@@ -46,9 +46,9 @@ Every top-level entry of `40a08f7` appears in exactly one list.
 |---|---|
 | `deploy.sh` | Split by concern. The checks that this is a domain controller, and the installation of files, account and privilege, became `install.sh`. The domain knowledge — finding the peers, finding the PDC emulator — became `src/samba_sysvol_replication/{sambatool,parsing,topology}.py`, where it is covered by tests instead of by string surgery. Four defects it carried are listed under *Defects recorded* and are fixed by that move. |
 | `deploy-update.sh` | Only its intent survives, and only as an anti-requirement: a module must not update itself. Upgrades are `apt`. See *Defects recorded* for why this file could not be carried in any form. |
-| `sync.conf.example` | Roughly seventy of its ninety keys describe osync internals. The ones that state a real replication decision — the local SYSVOL path, the peer, the ssh identity, whether ACLs and extended attributes travel — are now `etc/replication.conf`, in the directory `MODULE.yaml` declares. The rest go with the engine. |
+| `sync.conf.example` | Roughly sixty of its seventy-five assignments describe osync internals. The ones that state a real replication decision — the local SYSVOL path, the peer, the ssh identity, whether ACLs and extended attributes travel — are now `etc/replication.conf`, in the directory `MODULE.yaml` declares. The rest go with the engine. |
 | `etc.cron.d/` | The schedule survives as `systemd/samba-sysvol-replication.timer`; the file does not. See *The replication interval*. |
-| `ft-util/` | Two of its thirteen files encoded a capability this module still needs — generating the transport key pair (`ft_util_sshkey`) and delegating the inbound transfer (`ft_util_sudoersd`). Both are reimplemented in `install.sh`, in about fifteen readable lines, without the defects listed below. The rest of the library is dropped; the table further down decides each file. |
+| `ft-util/` | Three of its thirteen files encoded a capability this module still needs — generating the transport key pair (`ft_util_sshkey`), giving the peer a place to put the initiator's public key (`ft_util_sshauth`) and delegating the inbound transfer (`ft_util_sudoersd`). All three are reimplemented in `install.sh`, in about fifteen readable lines, without the defects listed below. The rest of the library is dropped; the table further down decides each file. |
 | `.gitignore` | Replaced by the scaffolding commit. Upstream's two patterns, `*.log` and `*.bak`, existed only for artefacts the shell tree wrote into its own checkout; with that tree gone they have nothing to match. |
 
 ## Dropped
@@ -168,7 +168,7 @@ imported configuration set `CHECKSUM=true` (`deploy.sh:183`), which reads and
 hashes the whole share on both sides on every run. The shipped flags use rsync's
 default size-and-time check; the exhaustive comparison belongs to the
 verification mode of #4, on its own schedule. The timer carries
-`RandomizedDelaySec=300` so that a domain does not synchronise its own load, and
+`RandomizedDelaySec=60` so that a run does not always land on the same second, and
 `Persistent=true` so that a controller which was down catches up once rather
 than not at all. The jitter is a minute, not five: exactly one controller runs
 this job, so there is no fleet to de-synchronise and jitter only widens the
@@ -305,10 +305,12 @@ unencrypted on the other controller. Anyone reaching that account was root on a
 domain controller.
 
 What is installed now, on every controller, is a system account
-`samba-sysvol-repl` with home `/var/lib/samba-sysvol-repl`, and one rule:
+`samba-sysvol-repl` with home `/var/lib/samba-sysvol-repl`, and two rules — the
+transfer, and the read-only check that replaced the reset:
 
 ```
 samba-sysvol-repl ALL=(root) NOPASSWD: /usr/bin/rsync
+samba-sysvol-repl ALL=(root) NOPASSWD: /usr/bin/samba-tool ntacl sysvolcheck
 ```
 
 **What that does and does not buy, stated honestly.** It removes the interactive

@@ -69,15 +69,17 @@ controller runs the same timer, sees that it does not hold the role, and exits.
 Transferring the role therefore moves replication with it, on the next run,
 without touching any controller.
 
-For each peer in turn, in a process of its own:
+It discovers the domain once, then, for each peer in turn:
 
 1. Both sides are listed with `rsync --list-only`, which transfers nothing.
 2. Anything that was present at the previous pass and is now on one side only is
    a deletion nobody has propagated, and is excluded from this pass in both
    directions.
-3. Two `rsync` invocations run over SSH — this controller to the peer, then the
-   peer back — preserving ACLs and extended attributes, deleting nothing.
-4. `samba-tool ntacl sysvolcheck` runs on both sides.
+3. Two `rsync` invocations run over SSH, in a driver process of their own — this
+   controller to the peer, then the peer back — preserving ACLs and extended
+   attributes, deleting nothing.
+4. `samba-tool ntacl sysvolcheck` runs on the peer, and once on this controller
+   after every peer.
 
 A change made on any controller reaches the PDC emulator on the next run and the
 other controllers on the run after that: about twenty-two minutes in the worst
@@ -138,8 +140,9 @@ open point rather than a settled one, tracked as `hardensamba-modulekit#6` and
 issue #1 here. It is not this ticket's to settle, and the module will not install
 from Debian stable alone until it is.
 
-`MODULE.yaml` also declares every path the module writes, and `install.sh` states
-the same list at the top of itself. A test asserts the two agree.
+`MODULE.yaml` declares every path the module writes, and `install.sh` states at
+the top of itself the paths it writes. A test asserts the installer's list is a
+subset of the manifest's, which is what makes the installer's claim checkable.
 
 ## Installation
 
@@ -167,8 +170,9 @@ sudo ./install.sh
 
 `install.sh` refuses to run anywhere but on a Samba Active Directory domain
 controller, installs the module, the driver, the two units and the default
-configuration, creates the `samba-sysvol-repl` account and one `sudo` grant for
-`rsync`, generates a transport key, and **does not enable the timer**. It then
+configuration, creates the `samba-sysvol-repl` account and two `sudo` grants — one for
+`rsync`, one for the read-only `samba-tool ntacl sysvolcheck` — generates a
+transport key, and **does not enable the timer**. It then
 prints the two remaining steps: the `authorized_keys` line to add on the other
 controllers, and the `trust` command to record their host keys.
 

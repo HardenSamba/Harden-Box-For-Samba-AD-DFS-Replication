@@ -7,13 +7,15 @@ from pathlib import Path
 
 import pytest
 
-from samba_sysvol_replication import cli, config, topology, trust
+from samba_sysvol_replication import cli, config, sambatool, topology, trust
 from samba_sysvol_replication.errors import ReplicationError
 from samba_sysvol_replication.topology import Topology
 
 PAIR = ("dc1", "dc2")
 DOMAIN = Topology(realm="example.com", initiator="dc1", local="dc1", controllers=PAIR)
-OFFERED = "dc2 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEuz8yaafF3YKWrPfBtpJGCOiO/oM/pSG2UnpapgcaRt"
+KEY = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEuz8yaafF3YKWrPfBtpJGCOiO/oM/pSG2UnpapgcaRt"
+ADDRESS = "dc2.example.com"
+OFFERED = f"{ADDRESS} {KEY}"
 EXPECTED = "SHA256:boVojtSahFonmzBlh2Dez9zSYGh5DRWdz5ySKrkE7Ao"
 
 
@@ -24,7 +26,8 @@ def domain(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     known = tmp_path / "known_hosts"
     monkeypatch.setattr(config, "load", lambda path=None: dataclasses.replace(
         config.Settings(), known_hosts=str(known), state_dir=str(tmp_path / "state")))
-    monkeypatch.setattr(trust, "scan", lambda settings, peer: [OFFERED])
+    monkeypatch.setattr(sambatool, "realm", lambda: "example.com")
+    monkeypatch.setattr(trust, "scan", lambda settings, address: [f"{address} {KEY}"])
     return known
 
 
@@ -55,6 +58,14 @@ def test_trust_records_an_expected_key(domain: Path,
     assert cli.main(["trust", "dc2", "--expect", EXPECTED, "--yes"]) == 0
     assert EXPECTED in capsys.readouterr().out
     assert OFFERED in domain.read_text(encoding="utf-8")
+
+
+# A key is looked up by the name a transfer connects to, so recording it under the
+# short name an operator typed would leave every pass failing on an unknown host.
+def test_trust_records_under_the_name_a_pass_uses(domain: Path) -> None:
+    assert cli.main(["trust", "dc2", "--expect", EXPECTED, "--yes"]) == 0
+    recorded = domain.read_text(encoding="utf-8")
+    assert recorded.startswith(f"{ADDRESS} ")
 
 
 # A peer answering with a key nobody expected is refused, and nothing is written.

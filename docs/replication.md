@@ -14,24 +14,29 @@ controller runs the same timer; a controller that does not hold the role logs on
 line saying so and exits successfully, so transferring the role moves replication
 with it on the next run and needs no reinstallation.
 
-A run does this, once per peer, one peer at a time, each in its own process:
+A run begins by **discovering** the domain, once: `samba-tool testparm` for the
+realm, `samba-tool fsmo show` for the role holder, and
+`samba-tool group listmembers 'Domain Controllers'` for the controllers. If this
+machine is not among them, the run fails loudly rather than deciding it has
+nothing to do.
 
-1. **Discover.** `samba-tool testparm` for the realm, `samba-tool fsmo show` for
-   the role holder, `samba-tool group listmembers 'Domain Controllers'` for the
-   controllers. If this machine is not among them, the run fails loudly rather
-   than deciding it has nothing to do.
-2. **Inventory.** Both sides are listed with `rsync --list-only`, which transfers
+Then, for each peer in turn, one peer at a time:
+
+1. **Inventory.** Both sides are listed with `rsync --list-only`, which transfers
    nothing, and compared with what they held on the previous pass.
-3. **Exclude.** Anything that was there last time and is now on one side only is
+2. **Exclude.** Anything that was there last time and is now on one side only is
    a deletion nobody has propagated. It is written to
    `/var/lib/samba-sysvol-replication/exclude-<peer>.txt`.
-4. **Transfer.** The PowerShell driver runs two `rsync` invocations: this
-   controller to the peer, then the peer back to this controller. Both honour the
-   exclusions. Both preserve POSIX ACLs and extended attributes. Neither deletes.
-5. **Check.** `samba-tool ntacl sysvolcheck` runs on both sides. A controller
+3. **Transfer.** The PowerShell driver, in a process of its own, runs two `rsync`
+   invocations: this controller to the peer, then the peer back to this
+   controller. Both honour the exclusions. Both preserve POSIX ACLs and extended
+   attributes. Neither deletes.
+4. **Check the peer.** `samba-tool ntacl sysvolcheck` runs on the peer. A peer
    Samba is not satisfied with fails the run.
 
-`samba-sysvol-replication plan` prints exactly what step 4 would run, and starts
+After every peer, `samba-tool ntacl sysvolcheck` runs once on this controller.
+
+`samba-sysvol-replication plan` prints exactly what step 3 would run, and starts
 nothing.
 
 ## What it guarantees
@@ -53,7 +58,7 @@ Read this list before deciding the module is finished.
 
 - **Deletions do not propagate.** A file deleted on one controller stays deleted
   there and stays present on the others. It is not resurrected — that is the
-  point of steps 2 and 3 — but nothing removes it elsewhere either. It simply
+  point of steps 1 and 2 — but nothing removes it elsewhere either. It simply
   stops replicating, in both directions, until ticket #3 lands. `sysvolcheck`
   will not notice; nothing reports the divergence yet.
 - **Conflicts are not resolved.** Two controllers editing the same file between

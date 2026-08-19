@@ -4,7 +4,7 @@
 # controller. The Debian package is the reference method; this script exists for
 # a controller without the package archive, and it installs the same files.
 #
-# It writes exactly the following, and nothing else. Every entry is declared in
+# It writes the following and nothing outside them. Every entry is declared in
 # MODULE.yaml, which is what makes that claim checkable:
 #
 #   /usr/lib/python3/dist-packages/samba_sysvol_replication/   the module
@@ -18,12 +18,19 @@
 #   /var/lib/samba-sysvol-repl/                                the account's home
 #   the service account samba-sysvol-repl, and its group
 #
+# Two things it touches that are not in that list, because they are not the
+# module's: /etc/hardensamba, the directory every module's configuration sits
+# under, created only if it is missing; and a transient .new file beside the
+# sudoers fragment, which visudo validates before it is moved into place and
+# which is removed on any exit.
+#
 # It does not enable the timer. Contract rule 4.2 makes enablement an explicit
 # administrator action, or the job of hardensamba-roles.
 
 set -euo pipefail
 
 MODULE="samba-sysvol-replication"
+trap 'rm -f "/etc/sudoers.d/.${MODULE}.new"' EXIT
 ACCOUNT="samba-sysvol-repl"
 ACCOUNT_HOME="/var/lib/${ACCOUNT}"
 STATE_DIR="/var/lib/${MODULE}"
