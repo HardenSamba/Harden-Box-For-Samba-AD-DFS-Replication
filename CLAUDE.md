@@ -23,14 +23,19 @@ In scope:
 - Metrics a monitoring system can consume
 
 Out of scope:
-- Replication with a Windows controller, which would require the Microsoft file replication protocol. See the open question in `docs/`.
+- Replication with a Windows controller, which would require the Microsoft file replication protocol. `[MS-FRS1]` and `[MS-FRS2]` are not implemented and will not be; the decision and its cost are in `docs/strategy.md`.
 
 Declared module dependencies: none.
 
 ## 4. Non-negotiable rules
 
-- Python 3.11 or later. Runtime dependencies must exist as Debian packages in
-  stable; never invoke `pip` at install or run time.
+- Python 3.11 or later, with one recorded exception: the replication driver is
+  a PowerShell script, declared in `MODULE.yaml` under `language.exceptions` and
+  explained in `docs/strategy.md`. Everything else is Python.
+- Runtime dependencies must exist as Debian packages in stable; never invoke
+  `pip` at install or run time. PowerShell is where that rule currently bends,
+  which is why the route by which it reaches a controller is an open question in
+  `docs/strategy.md` rather than an assumption in the code.
 - `python3-samba` is not thread-safe. Use processes, not threads, and never
   open a directory handle at import time.
 - Do not invent Active Directory attributes, classes or object identifiers. A
