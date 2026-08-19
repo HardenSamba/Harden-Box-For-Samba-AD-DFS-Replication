@@ -23,7 +23,7 @@ Directory replication does not carry SYSVOL. Samba has no DFS-R, so Group Policy
 
 ## Out of scope
 
-- Replication with a Windows controller, which would require the Microsoft file replication protocol. See the open question in `docs/`.
+- Replication with a Windows controller. Doing so would require implementing the Microsoft file replication protocol, which is out of scope: replication here works between Samba controllers running this module only.
 
 ## Requirements
 

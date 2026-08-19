@@ -3,6 +3,12 @@ summary: Multi-master SYSVOL replication across Samba domain controllers.
 version: 0.1.0
 language:
   primary: python
+  exceptions:
+  - component: replication driver
+    language: powershell
+    reason: The replication logic is implemented as a PowerShell script, a deliberate
+      decision recorded in issue 1. PowerShell therefore becomes a runtime dependency
+      on every domain controller.
 installs_on:
 - domain-controller
 requires:
@@ -10,6 +16,7 @@ requires:
   debian_packages:
   - rsync
   - openssh-client
+  - powershell
 provides:
   systemd_units:
   - samba-sysvol-replication.service
