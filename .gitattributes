@@ -1,0 +1,9 @@
+# This module is built for Debian. Every text file it ships uses LF endings,
+# whatever the platform a contributor happens to work on does by default: a
+# shell script or a systemd unit with carriage returns does not run there.
+* text=auto eol=lf
+
+# The two files kept for provenance are exempt. They are the record of what was
+# imported, and a record is not something to reformat.
+LICENCE.TXT -text
+README.upstream.md -text

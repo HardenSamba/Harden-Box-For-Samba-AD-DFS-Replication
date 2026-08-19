@@ -1,0 +1,13 @@
+[Unit]
+Description=Periodic SYSVOL replication between Samba domain controllers
+Documentation=file:/usr/share/doc/samba-sysvol-replication/README.md
+
+[Timer]
+Unit=samba-sysvol-replication.service
+OnCalendar=*:0/10
+RandomizedDelaySec=60
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
