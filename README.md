@@ -385,14 +385,25 @@ PYTHONPATH=/tmp/mk/src python3 -m modulekit.cli lint src tests
 exempts vendored code, and it must be passed to the linter with `--exclude`
 rather than skipped quietly.
 
-CI is defined in `.github/workflows/ci.yml`. It has two independent jobs, both
-on a `debian:stable` container: one runs `modulekit validate .`, the other runs
-pytest. Read it before relying on it. As written today neither job can fail on
-this module's own code: the validation job clones `hardensamba-modulekit` with
-`|| true` and skips the check if the clone did not land, and the pytest job ends
-in `|| echo "no tests yet"`. It does not run `modulekit lint` at all. Wiring the
-lint step in and removing both escape hatches is part of the first working
-version. Tests must never require a HardenSamba image.
+CI is defined in `.github/workflows/ci.yml`. It has one job, `test`, on a
+`debian:stable` container. It installs `python3`, `python3-pytest`, `mypy` and
+`ca-certificates`, then runs `pytest` if `tests/` contains a Python file and
+prints a line saying there is no suite if it does not. On this module it prints
+that line: `tests/` is still a placeholder, so the job passes on every run
+without checking anything. `mypy` is installed and never invoked, and there is
+no type-checking step. Tests must never require a HardenSamba image.
+
+A second job, `contract`, used to run `modulekit validate .`. It cloned
+`hardensamba-modulekit` anonymously, and that repository is private while
+`GITHUB_TOKEN` is scoped to the repository running the workflow, so the clone
+had no credentials and the job died at that step on every run without executing
+a single check. It has been removed rather than repaired; the tracking issue is
+HardenSamba/hardensamba#5. The coding standard and the module contract are
+still normative, but nothing on GitHub verifies them any more. They are checked
+locally only, with `modulekit`: the `check-standard` skill in `.claude/skills/`
+and the `code-style-auditor` agent in `.claude/agents/`. No check gated a merge
+in any case: the organisation is on a free plan, where private repositories
+cannot have branch protection or required status checks at all.
 
 ### Layout
 
@@ -403,7 +414,7 @@ version. Tests must never require a HardenSamba image.
 | `debian/` | Debian packaging. Placeholder only. |
 | `docs/` | Documentation, English only. Placeholder only. |
 | `tests/` | Tests, runnable on plain Debian without the rest of the ecosystem. Placeholder only. |
-| `.github/workflows/` | CI on `debian:stable`. |
+| `.github/workflows/` | CI: one test job on `debian:stable`. |
 | `.claude/` | Agent and skill definitions, described below. |
 | `ft-util/` | Vendored Futur-Tech shell helper library: logging, packages, SSH keys, sudoers, file deployment. |
 | `etc.cron.d/`, `etc.logrotate/`, `etc.zabbix/` | Files the upstream `deploy.sh` copies into `/etc`. |
@@ -431,10 +442,10 @@ tests one of them runs:
 
 The coding standard is section 8 of the
 [HardenSamba module contract](https://github.com/HardenSamba/hardensamba-modulekit).
-It is checked by `modulekit lint`, which fails a build rather than filing a
-comment. Be aware that this repository's CI does not run that check yet, as the
-Development section explains, so today the standard rests on running it
-yourself. It is not a style suggestion either way.
+It is checked by `modulekit lint`, which fails rather than files a comment. No
+continuous integration job runs that check any more, as the Development section
+explains, so today the standard rests entirely on running it yourself. It is not
+a style suggestion either way.
 
 Three rules surprise people, so they are worth stating here:
 
