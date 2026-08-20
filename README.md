@@ -56,7 +56,8 @@ The run says so in the journal, and
 **Replication with a Windows domain controller is not supported and is not
 planned.** That would require implementing the Microsoft file replication
 protocol. Replication is between Samba controllers running this module, and
-nowhere else.
+nowhere else. [docs/strategy.md](docs/strategy.md) records that decision, what
+it costs and what it forecloses.
 
 Separately, `MODULE.yaml` records a language exception: the transfers of a pass
 are executed by a PowerShell script rather than by Python, which is what puts
@@ -140,12 +141,14 @@ Debian packages, from `requires.debian_packages`:
 | `sudo` | The inbound half of a pass runs as root; the account that receives is not root. |
 | `powershell` | The transfers of a pass are executed by a PowerShell script. |
 
-**One honest caveat about that last line.** PowerShell is not in Debian stable;
-it comes from Microsoft's own package repository. The module contract requires
-runtime dependencies to be available as Debian stable packages, so this is an
-open point rather than a settled one, tracked as `hardensamba-modulekit#6` and
-issue #1 here. It is not this ticket's to settle, and the module will not install
-from Debian stable alone until it is.
+One honest caveat about that third line. PowerShell is not part of Debian
+stable, it comes from Microsoft's own package repository. Contract rule 7.2
+requires runtime dependencies to be available as Debian packages in stable, so
+this is an open point the packaging work has to resolve rather than one that is
+already settled. [docs/strategy.md](docs/strategy.md) sets out the two routes
+and what each costs; choosing between them is the owner's, and is tracked as
+`hardensamba-modulekit#6` and issue #1 here. The module will not install from
+Debian stable alone until it is settled.
 
 `MODULE.yaml` declares every path the module writes, and `install.sh` states at
 the top of itself the paths it writes. A test asserts the installer's list is a
@@ -271,7 +274,9 @@ Deliberately out of scope, because another module owns it:
   no `smb.conf` fragment and needs none.
 - Group Policy semantics, including keeping the directory version and the SYSVOL
   version of a policy in step. That belongs to `samba-gpo-engine`.
-- Replication with a Windows domain controller. See the Status section.
+- Replication with a Windows domain controller, which would require the
+  Microsoft file replication protocol. See [docs/strategy.md](docs/strategy.md),
+  which names `[MS-FRS1]` and `[MS-FRS2]` as the rejected option.
 
 ## Development
 
