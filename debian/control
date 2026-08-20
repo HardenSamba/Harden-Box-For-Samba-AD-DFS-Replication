@@ -1,0 +1,22 @@
+Source: samba-sysvol-replication
+Section: admin
+Priority: optional
+Maintainer: HardenSamba <noreply@example.invalid>
+Build-Depends: debhelper-compat (= 13), dh-python, python3-all, python3-setuptools
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+
+Package: samba-sysvol-replication
+Architecture: all
+Depends: ${python3:Depends}, ${misc:Depends}, rsync, openssh-client, powershell
+Description: Multi-master SYSVOL replication across Samba domain controllers.
+ Active Directory replication carries the directory, not the SYSVOL share, and
+ Samba implements neither of the Microsoft file replication protocols. Group
+ Policy files and logon scripts therefore drift apart between controllers. This
+ module keeps /var/lib/samba/sysvol consistent across them.
+ .
+ Replication is driven by a PowerShell script over a file transport. That
+ decision, what it costs and what it forecloses, is recorded in
+ docs/strategy.md. One consequence is visible in the dependency list above:
+ powershell is not in Debian stable, so this package is not installable from
+ Debian stable alone until that question is settled.

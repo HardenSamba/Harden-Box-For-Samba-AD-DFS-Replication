@@ -43,7 +43,8 @@ publish metrics that `samba-domain-health` can consume.
 **Replication with a Windows domain controller is not supported and is not
 planned.** That would require implementing the Microsoft file replication
 protocol. Replication is between Samba controllers running this module, and
-nowhere else.
+nowhere else. [docs/strategy.md](docs/strategy.md) records that decision, what
+it costs and what it forecloses.
 
 Separately, `MODULE.yaml` records a language exception: the replication driver
 is to be written in PowerShell rather than Python, which is what puts
@@ -140,7 +141,9 @@ One honest caveat about that third line. PowerShell is not part of Debian
 stable, it comes from Microsoft's own package repository. Contract rule 7.2
 requires runtime dependencies to be available as Debian packages in stable, so
 this is an open point the packaging work has to resolve rather than one that is
-already settled.
+already settled. [docs/strategy.md](docs/strategy.md) sets out the two routes
+and what each costs; choosing between them is the owner's, and is tracked as
+`hardensamba-modulekit#6`.
 
 The manifest and the imported tree also disagree in the other direction.
 `deploy.sh` installs exactly two packages, `rsync` and `at`; `at` is not in the
@@ -347,7 +350,8 @@ Deliberately out of scope, because another module owns it:
 - Group Policy semantics, including keeping the directory version and the SYSVOL
   version of a policy in step. That belongs to `samba-gpo-engine`.
 - Replication with a Windows domain controller, which would require the
-  Microsoft file replication protocol. See the Status section.
+  Microsoft file replication protocol. See [docs/strategy.md](docs/strategy.md),
+  which names `[MS-FRS1]` and `[MS-FRS2]` as the rejected option.
 
 ## Development
 
