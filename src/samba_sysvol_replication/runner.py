@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import logging
 
-from samba_sysvol_replication import driver, health, outcomes, plan, preparation, topology
+from samba_sysvol_replication import driver, health, outcomes, plan, preparation
+from samba_sysvol_replication import snapshots, topology
 from samba_sysvol_replication.config import Settings
 from samba_sysvol_replication.errors import ReplicationError
 from samba_sysvol_replication.topology import Topology
@@ -34,6 +35,10 @@ def descriptors_intact(settings: Settings, argv: list[str], where: str) -> bool:
 # Replicates with one peer, from working out what must not move to checking the result.
 def attempt(settings: Settings, found: Topology, peer: str) -> bool:
     item = plan.build_peer(settings, found.realm, peer)
+    if not snapshots.snapshot_path(settings, peer).is_file():
+        LOGGER.warning("%s: no record of a previous pass with this peer, so a deletion "
+                       "nobody propagated cannot be told from new content and may come "
+                       "back; see docs/replication.md", peer)
     seen = preparation.exclusions(settings, peer, item.address)[1]
     reported = driver.report(driver.run(settings, item))
     code = reported.get("failed", 1)

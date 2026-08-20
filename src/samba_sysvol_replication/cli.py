@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import sys
+from configparser import Error as ConfigError
 
 from samba_sysvol_replication import arguments, config, hostkeys, layout, plan
 from samba_sysvol_replication import runner, sambatool, topology, trust
@@ -68,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "trust":
             return trust_peer(settings, args.peer, args.expect, args.yes)
         return runner.replicate(settings)
-    except ReplicationError as exc:
+    except (ReplicationError, ConfigError, OSError) as exc:
         print(f"samba-sysvol-replication: {exc}", file=sys.stderr)
         return 2
 

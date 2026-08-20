@@ -87,9 +87,25 @@ def test_nothing_is_installed_under_usr_local() -> None:
     assert offenders == []
 
 
-# The engine wrote its state inside the share it replicated. The unit may write
-# only where the manifest says, and the share is the only shared ground.
+# The pass runs as root, so the sandbox is what bounds it. ProtectSystem=strict
+# was tried and cannot work here: it leaves everything samba-tool needs to open
+# read-only, so no pass would ever complete.
+def test_the_unit_is_sandboxed() -> None:
+    text = UNIT.read_text(encoding="utf-8")
+    assert re.search(r"^ProtectSystem=full$", text, re.MULTILINE)
+    assert re.search(r"^NoNewPrivileges=yes$", text, re.MULTILINE)
+    assert re.search(r"^ProtectHome=yes$", text, re.MULTILINE)
+
+
+# Any path the unit is granted write access to has to be one the manifest declares.
 def test_the_unit_writes_only_where_the_manifest_allows() -> None:
     writable = re.search(r"^ReadWritePaths=(.+)$", UNIT.read_text(encoding="utf-8"), re.MULTILINE)
-    assert writable is not None
+    if writable is None:
+        return
     assert {path.rstrip("/") for path in writable.group(1).split()} <= declared_by_manifest()
+
+
+# A unit pointing at documentation nothing installs sends the operator nowhere.
+def test_the_documentation_link_resolves() -> None:
+    link = re.search(r"^Documentation=(\S+)$", UNIT.read_text(encoding="utf-8"), re.MULTILINE)
+    assert link is not None and link.group(1).startswith("https://")

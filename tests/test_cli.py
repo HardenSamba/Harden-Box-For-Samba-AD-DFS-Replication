@@ -92,6 +92,24 @@ def test_trust_refuses_a_changed_key(domain: Path,
     assert domain.read_text(encoding="utf-8") == OFFERED + "AAAA\n"
 
 
+# A hand-edited known_hosts can hold an entry this module cannot compare against.
+# Treating it as absent would let a changed key be recorded beside the old one,
+# leaving two valid keys for the same host, so it is refused instead.
+@pytest.mark.parametrize("entry", ["|1|abc=|def= ssh-ed25519 AAAA", "*.example.com ssh-rsa AAAA"])
+def test_trust_refuses_a_record_it_cannot_compare(domain: Path, entry: str,
+                                                  capsys: pytest.CaptureFixture[str]) -> None:
+    domain.write_text(entry + "\n", encoding="utf-8")
+    assert cli.main(["trust", "dc2", "--expect", EXPECTED, "--yes"]) == 2
+    assert "cannot compare" in capsys.readouterr().err
+
+
+# Comments in that file are the operator's, and must not stop the command working.
+def test_trust_ignores_comments_in_the_record(domain: Path) -> None:
+    domain.write_text("# recorded by hand on 2026-08-01\n", encoding="utf-8")
+    assert cli.main(["trust", "dc2", "--expect", EXPECTED, "--yes"]) == 0
+    assert ADDRESS in domain.read_text(encoding="utf-8")
+
+
 # A configuration that would put the module's state inside the share never runs.
 def test_state_inside_the_share_stops_every_command(monkeypatch: pytest.MonkeyPatch,
                                                     capsys: pytest.CaptureFixture[str]) -> None:

@@ -13,6 +13,8 @@ CONFIG_DIR = "/etc/hardensamba/samba-sysvol-replication"
 CONFIG_FILE = f"{CONFIG_DIR}/replication.conf"
 SECTION = "replication"
 PEERS = "peers"
+TRUE = ("1", "true", "yes", "on")
+FALSE = ("0", "false", "no", "off")
 
 
 # Everything a replication pass needs, with the defaults a fresh install ships.
@@ -44,6 +46,20 @@ def integer(values: Mapping[str, str], key: str, default: int) -> int:
         raise ReplicationError(f"{key} must be a whole number, not {raw!r}") from exc
 
 
+# Reads a yes-or-no setting, refusing a value that is neither rather than reading
+# it as no and quietly turning something off.
+def boolean(values: Mapping[str, str], key: str, default: bool) -> bool:
+    raw = values.get(key)
+    if raw is None:
+        return default
+    text = raw.strip().lower()
+    if text in TRUE:
+        return True
+    if text in FALSE:
+        return False
+    raise ReplicationError(f"{key} must be true or false, not {raw!r}")
+
+
 # Overlays the values an administrator set onto the shipped defaults.
 def from_mapping(values: Mapping[str, str],
                  addresses: tuple[tuple[str, str], ...]) -> Settings:
@@ -60,8 +76,7 @@ def from_mapping(values: Mapping[str, str],
         driver=values.get("driver", base.driver),
         state_dir=values.get("state_dir", base.state_dir),
         pass_timeout=integer(values, "pass_timeout", base.pass_timeout),
-        ntacl_check=values.get("ntacl_check", str(base.ntacl_check)).strip().lower()
-        in ("1", "true", "yes", "on"),
+        ntacl_check=boolean(values, "ntacl_check", base.ntacl_check),
         addresses=addresses,
     )
 

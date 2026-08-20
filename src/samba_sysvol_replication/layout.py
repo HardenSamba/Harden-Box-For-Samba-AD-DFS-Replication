@@ -16,8 +16,14 @@ def is_inside(child: str, parent: str) -> bool:
     return candidate == root or root in candidate.parents
 
 
-# Refuses a configuration that would put the module's own state inside the share.
+# Refuses a configuration that would replicate the wrong thing, or would put the
+# module's own state inside the share it replicates.
 def check(settings: Settings) -> None:
+    share = settings.sysvol_dir.rstrip("/")
+    if not share.startswith("/") or share.count("/") < 2:
+        raise ReplicationError(
+            f"sysvol_dir must be an absolute path at least two levels deep, not "
+            f"{settings.sysvol_dir!r}: a pass copies everything under it, in both directions")
     offenders = [name for name, value in (("state_dir", settings.state_dir),
                                           ("ssh_key", settings.ssh_key),
                                           ("known_hosts", settings.known_hosts))

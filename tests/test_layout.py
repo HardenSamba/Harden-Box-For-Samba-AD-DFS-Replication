@@ -38,6 +38,14 @@ def test_state_inside_the_share_is_refused(field: str) -> None:
         layout.check(broken)
 
 
+# An empty or shallow share would make the transfer root "/", and a pass copies
+# everything under its root, in both directions, as root.
+@pytest.mark.parametrize("share", ["", "/", "//", "/var", "relative/path"])
+def test_a_share_that_would_replicate_the_filesystem_is_refused(share: str) -> None:
+    with pytest.raises(ReplicationError, match="sysvol_dir"):
+        layout.check(dataclasses.replace(SETTINGS, sysvol_dir=share))
+
+
 # A peer with no configured address is reached at its short name in the realm.
 def test_a_peer_is_addressed_in_the_realm() -> None:
     assert layout.peer_address(SETTINGS, "EXAMPLE.COM", "dc2") == "dc2.example.com"

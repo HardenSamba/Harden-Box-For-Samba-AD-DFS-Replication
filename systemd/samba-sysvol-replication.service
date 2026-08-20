@@ -1,6 +1,6 @@
 [Unit]
 Description=SYSVOL replication between Samba domain controllers
-Documentation=file:/usr/share/doc/samba-sysvol-replication/README.md
+Documentation=https://github.com/HardenSamba/samba-sysvol-replication
 Wants=network-online.target
 After=network-online.target samba-ad-dc.service
 
@@ -11,11 +11,10 @@ TimeoutStartSec=3600
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectHome=yes
-ProtectSystem=strict
+ProtectSystem=full
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectControlGroups=yes
 RestrictSUIDSGID=yes
 RestrictRealtime=yes
 LockPersonality=yes
-ReadWritePaths=/var/lib/samba/sysvol /var/lib/samba-sysvol-replication

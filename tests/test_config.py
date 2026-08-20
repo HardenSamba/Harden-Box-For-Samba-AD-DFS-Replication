@@ -60,6 +60,34 @@ def test_no_default_path_lives_under_usr_local() -> None:
     assert not [value for value in values if value.startswith("/usr/local")]
 
 
+# Builds a configuration file holding one setting of the replication section.
+def one_setting(tmp_path: Path, key: str, value: str) -> Path:
+    return written(tmp_path, "[replication]\n" + f"{key} = {value}\n")
+
+
+# A value that is neither true nor false must not read as false: the health check
+# is the one thing that says the security descriptors survived a pass, and turning
+# it off by typo, while the unit stays green, is the worst way to lose it. An
+# inline comment is the likeliest way in, since the shipped file is full of them.
+@pytest.mark.parametrize("value", ["enabled", "Y", "", "true  # keep this on"])
+def test_a_health_check_setting_that_is_neither_is_refused(tmp_path: Path,
+                                                           value: str) -> None:
+    with pytest.raises(ReplicationError, match="ntacl_check"):
+        config.load(one_setting(tmp_path, "ntacl_check", value))
+
+
+# Every spelling an administrator is likely to reach for is understood.
+@pytest.mark.parametrize("value", ["false", "no", "off", "0"])
+def test_the_usual_spellings_of_no_are_understood(tmp_path: Path, value: str) -> None:
+    assert config.load(one_setting(tmp_path, "ntacl_check", value)).ntacl_check is False
+
+
+# And the same for the ones that mean yes.
+@pytest.mark.parametrize("value", ["true", "YES", "on", "1"])
+def test_the_usual_spellings_of_yes_are_understood(tmp_path: Path, value: str) -> None:
+    assert config.load(one_setting(tmp_path, "ntacl_check", value)).ntacl_check is True
+
+
 # A port that is not a number is reported against its key rather than crashing later.
 def test_a_non_numeric_port_names_the_key(tmp_path: Path) -> None:
     with pytest.raises(ReplicationError, match="ssh_port"):

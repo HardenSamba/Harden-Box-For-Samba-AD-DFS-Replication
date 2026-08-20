@@ -69,6 +69,17 @@ Read this list before deciding the module is finished.
   affordable. A file edited in place without its size or timestamp changing is
   not detected. Ticket #4 owns the exhaustive comparison.
 - **There are no metrics.** The journal is the record. Ticket #5 owns this.
+- **A controller that has never driven a pass has no memory of one.** The record
+  of what both sides held lives in `state_dir` on the controller that drove, and
+  nowhere else. So when the PDC emulator role moves to a controller that has
+  never held it, its first pass with each peer starts from an empty record: it
+  cannot tell a deletion nobody propagated from new content, and such a deletion
+  can come back. The run logs a warning naming the peer when this happens.
+
+  Two ways to avoid it, until ticket #3 propagates deletions and the situation
+  stops existing: copy `/var/lib/samba-sysvol-replication/seen-*.txt` to the new
+  role holder before transferring the role, or transfer the role only when you
+  know no deletion is outstanding.
 - **There is no lock.** systemd will not start a second run while one is active,
   which covers the timer firing over a long pass. It does not stop an operator
   running `samba-sysvol-replication replicate` by hand at the same time. Do not.
@@ -128,7 +139,7 @@ but it is not unprivileged. Two consequences follow:
 
 | Path | What |
 |---|---|
-| `/etc/hardensamba/samba-sysvol-replication/replication.conf` | Settings. A conffile: your edits survive upgrades. |
+| `/etc/hardensamba/samba-sysvol-replication/replication.conf` | Settings. `install.sh` writes it once and never overwrites it; it becomes a Debian conffile, so that upgrades keep your edits, when ticket #6 builds the package. |
 | `/etc/hardensamba/samba-sysvol-replication/known_hosts` | The peer keys this controller accepts. |
 | `/etc/hardensamba/samba-sysvol-replication/id_ed25519` | The transport key. |
 | `/var/lib/samba-sysvol-replication/seen-<peer>.txt` | What both sides held at the last pass. |

@@ -217,6 +217,15 @@ ledger that retries a deletion which failed, and the conflict rule proper. This
 document is where #3 should start: the engine computed the same thing with one
 `comm` between the previous and the current inventory.
 
+**The hole this leaves, named rather than hidden.** The record lives in the state
+directory of the controller that drove the pass, and nowhere else. A controller
+that has never held the PDC emulator role therefore has no record, so its first
+pass after the role moves to it starts from an empty one and can put back a
+deletion nobody propagated. A run says so in the journal when it happens, and
+`docs/replication.md` gives the operator two ways round it. The clean fix is for
+the record to live on both ends, or for #3 to propagate the deletion so that
+there is nothing left to resurrect; the second is the one already scheduled.
+
 ### `samba-tool ntacl sysvolreset` after every pass
 
 **Decision: it is not run. What replaces it is `sysvolcheck`, and its failure
@@ -431,6 +440,13 @@ run against a live domain. Specifically unverified, and worth verifying first:
 3. That `pwsh` is present at `/usr/bin/pwsh` on a Debian controller, which is the
    open question of #1 and of `hardensamba-modulekit#6`.
 4. That a domain of three or more controllers converges as described.
+5. How tightly the service unit can be sandboxed. `ProtectSystem=strict` was
+   tried and withdrawn: it leaves everything outside `ReadWritePaths` read-only,
+   including `/var/lib/samba`, and `samba-tool` opens the directory databases
+   there even to answer a question. A unit that cannot run is worse than a unit
+   that is less confined, so the shipped unit uses `ProtectSystem=full`, which
+   protects `/usr`, `/boot` and `/etc` and leaves `/var` alone. Tightening it
+   again means measuring what `samba-tool` actually writes, on a live controller.
 
 The driver has been checked with PSScriptAnalyzer, which reports nothing. It has
 not been executed.

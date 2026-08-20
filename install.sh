@@ -46,10 +46,22 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-if ! command -v samba-tool >/dev/null; then
-    echo "${MODULE}: samba-tool is not installed; this module runs on a domain controller" >&2
+# Everything below is used before the installer finishes. Missing any of them
+# part way through, under set -e, would leave a half-installed controller.
+missing=""
+for needed in samba-tool install useradd groupadd visudo ssh-keygen rsync ssh; do
+    command -v "${needed}" >/dev/null || missing="${missing} ${needed}"
+done
+if [ -n "${missing}" ]; then
+    echo "${MODULE}: these commands are needed and were not found:${missing}" >&2
+    echo "${MODULE}: nothing has been installed" >&2
     exit 1
 fi
+
+# pwsh runs the replication driver, not the installer, so a controller can be
+# prepared before it is available. Say so rather than refusing to install.
+command -v pwsh >/dev/null || echo "${MODULE}: warning: pwsh not found; a pass \
+cannot run until it is installed. See docs/strategy.md." >&2
 
 role="$(samba-tool testparm --suppress-prompt --parameter-name='server role' 2>/dev/null | tail -1)"
 if [ "${role}" != "active directory domain controller" ]; then

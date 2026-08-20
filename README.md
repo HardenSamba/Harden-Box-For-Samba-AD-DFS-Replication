@@ -46,6 +46,13 @@ What is **not** built yet, and matters:
 - **No metrics.** The journal is the only record. Ticket #5.
 - **No Debian package.** `install.sh` is the only installation path. Ticket #6.
 
+One consequence of deletions not propagating is worth reading before the timer is
+enabled: the record of what each side held lives only on the controller that
+drove the pass, so moving the PDC emulator role to a controller that has never
+held it starts that record empty, and a deletion nobody propagated can come back.
+The run says so in the journal, and
+[docs/replication.md](docs/replication.md) gives the two ways round it.
+
 **Replication with a Windows domain controller is not supported and is not
 planned.** That would require implementing the Microsoft file replication
 protocol. Replication is between Samba controllers running this module, and
