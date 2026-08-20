@@ -12,6 +12,7 @@ KNOWN = {
     255: "the ssh connection to the peer failed",
     126: "the driver refused a step: its program is not on the plan's allow list",
     127: "the driver could not start a step: the program is missing",
+    125: "the driver hit an internal error while running a step",
 }
 
 

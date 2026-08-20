@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
+import subprocess
+
+import pytest
+
 from conftest import fixture
 from samba_sysvol_replication import inventory, transfer
 from samba_sysvol_replication.config import Settings
+from samba_sysvol_replication.errors import ReplicationError
 
 SETTINGS = Settings()
 
@@ -58,3 +63,24 @@ def test_the_listing_walks_the_tree_the_way_the_transfer_does() -> None:
 def test_listing_a_peer_uses_the_same_transport() -> None:
     argv = inventory.list_argv(SETTINGS, "user@dc2.example.com:/var/lib/samba/sysvol/")
     assert "StrictHostKeyChecking=yes" in " ".join(argv)
+
+
+# The listing runs over the same live share as the transfer, so a file vanishing
+# while the list is built is the same routine churn, not a failed pass.
+def test_a_vanished_file_does_not_fail_the_listing(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(inventory, "execute", _finished(24, fixture("rsync-list-only.txt")))
+    paths = inventory.collect(SETTINGS, "/var/lib/samba/sysvol/")
+    assert "example.com/Policies" in paths
+
+
+# A partial listing is a listing that cannot be trusted, and fails by name.
+def test_a_partial_listing_fails_by_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(inventory, "execute", _finished(23, ""))
+    with pytest.raises(ReplicationError, match="partial"):
+        inventory.collect(SETTINGS, "/var/lib/samba/sysvol/")
+
+
+# Builds a stand-in for a finished rsync listing.
+def _finished(code: int, output: str) -> object:
+    return lambda argv, timeout: subprocess.CompletedProcess(
+        args=argv, returncode=code, stdout=output, stderr="")

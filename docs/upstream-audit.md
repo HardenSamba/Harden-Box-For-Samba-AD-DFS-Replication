@@ -448,5 +448,15 @@ run against a live domain. Specifically unverified, and worth verifying first:
    protects `/usr`, `/boot` and `/etc` and leaves `/var` alone. Tightening it
    again means measuring what `samba-tool` actually writes, on a live controller.
 
-The driver has been checked with PSScriptAnalyzer, which reports nothing. It has
-not been executed.
+The driver has been checked with PSScriptAnalyzer, which reports nothing, and
+has been executed against eight recorded plans under Windows PowerShell 5.1 —
+with the `#Requires -Version 7.2` line removed from a scratch copy, since 5.1 is
+the only interpreter on the development machine. Those runs cover the exit codes
+the plan tolerates, the stop at the first it does not, the allow-list refusal, a
+program that cannot be started, a plan version it does not read, and a tolerated
+exit code whose step wrote to stderr first — which is what rsync exit 24 does in
+production, and which is why the error preference is `Continue` around the
+invocation. **It has never been run under PowerShell 7.2**, the version it
+requires and the one a Debian controller would use; that interpreter wraps
+native stderr differently from 5.1, and confirming the same eight behaviours
+under it belongs with the live verification above.

@@ -35,7 +35,8 @@ def test_a_failed_connection_is_named() -> None:
 def test_the_driver_s_own_refusals_are_named() -> None:
     assert "allow list" in outcomes.describe(126)
     assert "missing" in outcomes.describe(127)
-    assert not outcomes.succeeded(126) and not outcomes.succeeded(127)
+    assert "internal error" in outcomes.describe(125)
+    assert not any(outcomes.succeeded(code) for code in (125, 126, 127))
 
 
 # An unknown status is still reported with its number rather than swallowed.

@@ -53,6 +53,15 @@ function Invoke-PlanStep {
     .DESCRIPTION
         A step that cannot be started is reported as a record like any other, so
         that a missing rsync reads as a named failure rather than as no report.
+
+        The error preference is Continue for the invocation itself, and only
+        there. rsync writes routine progress to stderr - its exit 24 has by
+        definition printed "file has vanished" lines - and the 2>&1 below folds
+        that stream into the record. Under a Stop preference Windows PowerShell
+        turns the first such line into a terminating error, the catch fires, and
+        the step's real exit code is lost: a tolerated 24 would be reported as a
+        failure to start. The preference is function-scoped, so the rest of the
+        script keeps Stop.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -73,19 +82,34 @@ function Invoke-PlanStep {
         }
     }
 
+    $ErrorActionPreference = 'Continue'
     try {
         $arguments = @($Argv | Select-Object -Skip 1)
         $output = & $Argv[0] @arguments 2>&1
         $code = $LASTEXITCODE
-    } catch {
+    } catch [System.Management.Automation.CommandNotFoundException] {
         $output = $_.Exception.Message
         $code = 127
+    } catch {
+        $output = $_.Exception.Message
+        $code = 125
+    }
+
+    # A stderr line arrives wrapped in an ErrorRecord; the record's message is
+    # the line itself, and the wrapper is interpreter decoration an operator
+    # reading the journal should not have to see past.
+    $rendered = @($output) | ForEach-Object {
+        if ($_ -is [System.Management.Automation.ErrorRecord]) {
+            $_.Exception.Message
+        } else {
+            $_
+        }
     }
 
     return [pscustomobject]@{
         command  = $Argv -join ' '
         exitCode = $code
-        output   = ($output | Out-String).TrimEnd()
+        output   = ($rendered | Out-String).TrimEnd()
     }
 }
 
