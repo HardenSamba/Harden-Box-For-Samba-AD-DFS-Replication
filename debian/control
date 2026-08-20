@@ -8,7 +8,7 @@ Rules-Requires-Root: no
 
 Package: samba-sysvol-replication
 Architecture: all
-Depends: ${python3:Depends}, ${misc:Depends}, rsync, openssh-client, powershell
+Depends: ${python3:Depends}, ${misc:Depends}, rsync, openssh-client, openssh-server, sudo, powershell
 Description: Multi-master SYSVOL replication across Samba domain controllers.
  Active Directory replication carries the directory, not the SYSVOL share, and
  Samba implements neither of the Microsoft file replication protocols. Group
