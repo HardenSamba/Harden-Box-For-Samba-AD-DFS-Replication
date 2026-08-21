@@ -6,27 +6,50 @@ language:
   exceptions:
   - component: replication driver
     language: powershell
-    reason: The replication logic is implemented as a PowerShell script, a deliberate
-      decision recorded in issue 1. PowerShell therefore becomes a runtime dependency
-      on every domain controller.
+    reason: The transfers of a replication pass are executed by a PowerShell script, a
+      deliberate decision recorded in issue 1. Python discovers the domain, builds the
+      plan and reports the outcome; the driver executes the plan and decides nothing.
+      PowerShell therefore becomes a runtime dependency on every domain controller.
+  - component: manual installer
+    language: shell
+    reason: Contract 13 names install.sh as the manual installation path for a Debian
+      system without the package archive. It installs files, the service account and
+      the sudoers fragment, and does nothing at run time.
 installs_on:
 - domain-controller
 requires:
   samba_ad_domain: true
   debian_packages:
+  - python3
   - rsync
   - openssh-client
+  - openssh-server
+  - sudo
   - powershell
 provides:
   systemd_units:
   - samba-sysvol-replication.service
   - samba-sysvol-replication.timer
+  commands:
+  - samba-sysvol-replication
 writes:
   config_dir: /etc/hardensamba/samba-sysvol-replication/
   paths:
   - /var/lib/samba/sysvol
+  - /var/lib/samba-sysvol-replication
+  - /var/lib/samba-sysvol-repl
+  - /etc/sudoers.d/samba-sysvol-replication
+  - /usr/sbin/samba-sysvol-replication
+  - /usr/share/samba-sysvol-replication
+  - /usr/lib/python3/dist-packages/samba_sysvol_replication
+  - /lib/systemd/system/samba-sysvol-replication.service
+  - /lib/systemd/system/samba-sysvol-replication.timer
+  service_accounts:
+  - samba-sysvol-repl
 upstream:
   project: futur-tech-osync-sysvol
   url: https://github.com/Futur-Tech/futur-tech-osync-sysvol
   licence: BSD-3-Clause
-  divergence: Conflict resolution, consistency verification, Debian packaging, observability.
+  divergence: The osync engine and the shell installer are gone; replication is a
+    PowerShell driver over rsync, scheduled by systemd and packaged for Debian.
+    Conflict resolution, consistency verification and observability follow.

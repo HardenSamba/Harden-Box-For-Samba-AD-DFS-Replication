@@ -1,0 +1,8 @@
+receiving file list ...
+drwxrwx---          4,096 2026/08/19 21:10:11 .
+drwxrwx---          4,096 2026/08/19 21:10:11 example.com
+drwxrwx---          4,096 2026/08/19 21:10:11 example.com/Policies
+drwxrwx---          4,096 2026/08/19 21:10:11 example.com/Policies/{31B2F340-016D-11D2-945F-00C04FB984F9}
+-rw-rw----             23 2026/08/19 21:10:11 example.com/Policies/{31B2F340-016D-11D2-945F-00C04FB984F9}/GPT.INI
+-rw-rw----            118 2026/08/19 21:10:11 example.com/scripts/logon with spaces.bat
+lrwxrwxrwx              9 2026/08/19 21:10:11 example.com/scripts/legacy -> ../legacy

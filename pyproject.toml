@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "samba-sysvol-replication"
+version = "0.1.0"
+description = "Multi-master SYSVOL replication across Samba domain controllers."
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+samba-sysvol-replication = "samba_sysvol_replication.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
