@@ -80,17 +80,54 @@ bearing. Python would satisfy contract 7.2 with nothing added to any controller.
 Recording this is not the same as reopening the decision: the decision stands
 until its owner changes it.
 
-**Evidence not gathered.** Issue #1 asks for the output of
+**The evidence, measured.** Issue #1 asks for the output of
 `apt-cache policy powershell` on Debian stable as the evidence that justifies the
-chosen route. It is not in this document, because no Debian system is available
-to this work: the laboratory belongs to another agent and nothing here may start
-it. That one command is what remains before the route can be chosen on evidence
-rather than on recollection, and it should be run before this question is
-answered. Everything else issue #1 asks for is in this document.
+chosen route. Run on a Debian 13 domain controller (`trixie`, 13):
 
-The route also cannot be chosen here for a second reason: it is a decision about
-what the ecosystem asks its operators to trust, which belongs to the owner and to
-`hardensamba-modulekit#6`, not to a module.
+```console
+# apt-cache policy powershell
+# apt-cache search "^powershell" | wc -l
+0
+```
+
+Nothing. `powershell` is not in the Debian 13 archive, under that name or any
+other: the policy query prints no stanza at all, and the search finds no package
+whose name begins with it. Contract 7.2, read literally, is therefore not met by
+the current `requires.debian_packages` entry, and no amount of wording changes
+that fact.
+
+The second half was worth checking rather than assuming, because a vendor
+repository existing for Debian in general does not mean it carries this release
+— vendors routinely lag a Debian stable by months, and Debian 13 is recent:
+
+```console
+# curl -s https://packages.microsoft.com/config/debian/13/prod.list
+deb [arch=amd64,arm64,armhf signed-by=/usr/share/keyrings/microsoft-prod.gpg] \
+    https://packages.microsoft.com/debian/13/prod trixie main
+
+# curl -s .../debian/13/prod/dists/trixie/main/binary-amd64/Packages.gz | zcat \
+    | grep -c "^Package: powershell$"
+5
+# ... newest Version:
+7.6.6-1.deb
+```
+
+So the vendor route is genuinely available on the target operating system today:
+a signed repository for `trixie` specifically, carrying `powershell` 7.6.6 for
+amd64, arm64 and armhf. That was the open factual question. Only metadata was
+fetched; nothing was installed and no repository was added to the laboratory
+controller.
+
+What the evidence settles and what it does not: it settles that both named
+routes are *possible*, and it removes the last excuse for leaving the question
+on recollection. It does not settle which to take. That is a decision about what
+the ecosystem asks its operators to trust — a third-party archive and signing
+key on every machine holding the directory, or a redistribution obligation the
+ecosystem takes on itself — and it belongs to the owner and to
+`hardensamba-modulekit#6`, not to a module. The third route above, writing the
+driver in Python and dropping the dependency, is the only one that needs no such
+decision from anybody, and the evidence makes its appeal sharper rather than
+weaker: it is the sole option under which contract 7.2 is met rather than bent.
 
 Note that depending on the `samba-powershell` module does not answer the question
 either. That module declares the same `powershell` package rather than providing
@@ -102,8 +139,23 @@ Contract 7.5 lists three recognised non-Python exceptions. A replication driver
 is not one of them, so the entry in `MODULE.yaml` records a component the
 contract does not currently allow. Either 7.5 grows a fourth category, or this
 component is waived explicitly, or the driver becomes Python. This has to be
-settled in `hardensamba-modulekit`, which cannot be changed from here; the
-request is written into the pull request that adds this document.
+settled in `hardensamba-modulekit`, which cannot be changed from here.
+
+That settlement is now in progress, and it is worth naming the issue rather than
+leaving the reader to find it. `hardensamba-modulekit#16` records a decision to
+stop enumerating categories in 7.5 altogether: the rule stays — an exception is
+recorded in the manifest with a justification — and the recognised set becomes
+the enum in `schema/module.schema.json`, which already contains `powershell`.
+Under that wording this module's entry stops being a component the contract does
+not allow, without a fourth category having to be written for it. Two lists that
+had to agree by hand had already diverged twice, which is the reason for the
+change; this module was one of the things caught in the gap.
+
+`hardensamba-modulekit#6` remains the separate question, and the one that
+actually blocks a release: not *which language* the driver may be written in,
+but whether a runtime absent from the Debian archive may be depended on at all,
+and from where. The measured evidence above is what that decision now has to
+work from.
 
 ## The transport, and what issue #2 decided
 
@@ -131,5 +183,8 @@ single `rsync` flag and an advisory list that is disabled by default.
   controller, permanently.
 - What is gained: something installable, schedulable and monitorable, built on
   the workaround the Samba project already documents.
+- What is settled by measurement: PowerShell is absent from the Debian 13
+  archive, and Microsoft publishes 7.6.6 for `trixie` from a signed repository,
+  so both named routes are possible and neither is free.
 - What is still open: how PowerShell is to reach a Debian controller, and
   whether the contract admits a replication driver as a non-Python component.
